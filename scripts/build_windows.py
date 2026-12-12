@@ -70,6 +70,7 @@ def build() -> None:
         "--noconfirm",
         "--clean",
         "--windowed",
+        f"--paths={ROOT}",
         f"--icon={ico_path}",
         f"--add-data={ROOT / 'docs'}{sep}docs",
         f"--add-data={ASSETS_DIR}{sep}assets",
