@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>影匣 YingXia — 抖音最高画质原画无水印下载 · Windows 桌面端 &amp; 在线网页版</title>
+  <meta name="description" content="影匣 YingXia：自动优选抖音最高画质（4K / 2K / 1080P60 原画）无水印视频、高清图集、封面与音频下载工具。提供零残留绿色单文件 Windows .exe 桌面端与开箱即用在线网页版。" />
+  <link rel="icon" type="image/svg+xml" href="./assets/logo.svg" />
+  <link rel="stylesheet" href="./assets/style.css" />
+</head>
+<body>
+  <div class="bg-mesh"></div>
+  <div class="bg-grid"></div>
+
+  <header class="navbar">
+    <a class="brand" href="./index.html">
+      <img src="./assets/logo.svg" alt="影匣 YingXia Logo" />
+      <span>影匣 YingXia</span>
+      <span class="brand-tag" id="nav-version">v1.0.0</span>
+    </a>
+
+    <nav class="nav-links">
+      <a href="#features">核心特性</a>
+      <a href="#quality">最高画质引擎</a>
+      <a href="#downloads">Windows 下载</a>
+      <a href="https://github.com/NPLMSHJTR/yingxia-windows" target="_blank" rel="noopener">GitHub 源码</a>
+    </nav>
+
+    <div class="nav-actions">
+      <a class="btn btn-cyan btn-sm" href="./app.html">打开网页版</a>
+      <a class="btn btn-primary btn-sm" id="nav-download-btn" href="#downloads">下载 .exe</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-badges">
+        <span class="pill pill-cyan"><span class="status-dot"></span> GitHub Actions 云端自动构建</span>
+        <span class="pill pill-coral">4K / 2K / 1080P60 最高画质原画</span>
+        <span class="pill pill-emerald">零残留绿色单文件 · 免安装</span>
+      </div>
+
+      <h1>
+        一键留存抖音<br />
+        <span class="gradient-text">最高画质无水印原画</span>
+      </h1>
+
+      <p class="hero-sub">
+        自动比对全部 <code>bit_rate</code> 分辨率、HEVC/H.264 码率与帧率，锁定最高清晰度无水印流。
+        同时提供 <strong>Windows 绿色桌面端 (.exe)</strong> 与 <strong>打开即用的在线网页版</strong>，不写注册表、不留垃圾文件。
+      </p>
+
+      <div class="hero-cta">
+        <a class="btn btn-primary btn-lg" id="hero-exe-btn" href="https://github.com/NPLMSHJTR/yingxia-windows/releases/latest">
+          ⬇ 下载 Windows 桌面端 (.exe)
+        </a>
+        <a class="btn btn-cyan btn-lg" href="./app.html">
+          ⚡ 立即使用在线网页版 →
+        </a>
+        <a class="btn btn-glass btn-lg" href="https://github.com/NPLMSHJTR/yingxia-windows" target="_blank" rel="noopener">
+          ★ GitHub 仓库
+        </a>
+      </div>
+
+      <div class="hero-meta" id="hero-release-meta">
+        支持 Windows 10 / 11 (x64) · 自动校验 SHA-256 · 开源透明构建
+      </div>
+
+      <!-- Interactive Visual Preview -->
+      <div class="showcase-wrap" id="quality">
+        <div class="window-mockup">
+          <div class="window-bar">
+            <div class="window-dots"><span></span><span></span><span></span></div>
+            <div style="font-size:12px;color:#98a4c4;font-weight:600;">影匣 YingXia — 最高画质优选引擎</div>
+            <span class="pill pill-emerald" style="padding:2px 9px;font-size:11px;">零残留模式</span>
+          </div>
+          <div class="window-body">
+            <div class="mock-panel">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong style="font-size:14px;">多档位原画流自动排序</strong>
+                <span class="pill pill-coral" style="padding:2px 8px;font-size:11px;">已自动锁定最高画质</span>
+              </div>
+              <div class="mock-stream-list">
+                <div class="mock-stream active">
+                  <div>
+                    <strong style="color:#25f4ee;">★ 4K 超清原画 · 2160×3840</strong>
+                    <div style="font-size:11.5px;color:#98a4c4;">HEVC (H.265) · 60fps · 18.4 Mbps · 无水印</div>
+                  </div>
+                  <strong style="color:#fff;">64.2 MB</strong>
+                </div>
+                <div class="mock-stream">
+                  <div>
+                    <strong>2K 极清原画 · 1440×2560</strong>
+                    <div style="font-size:11.5px;color:#687596;">H.264 · 60fps · 11.2 Mbps · 无水印</div>
+                  </div>
+                  <span style="color:#98a4c4;">41.8 MB</span>
+                </div>
+                <div class="mock-stream">
+                  <div>
+                    <strong>1080P 原画 · 1080×1920</strong>
+                    <div style="font-size:11.5px;color:#687596;">H.264 · 30fps · 5.8 Mbps · 无水印</div>
+                  </div>
+                  <span style="color:#98a4c4;">22.6 MB</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="mock-panel" style="display:flex;flex-direction:column;justify-content:space-between;">
+              <div>
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <strong style="font-size:14px;">全能媒体提取与极速下载</strong>
+                  <span style="font-size:12px;color:#34d399;font-weight:700;">16.8 MB/s</span>
+                </div>
+                <p style="font-size:12.5px;color:#98a4c4;margin:10px 0 0;">
+                  支持批量粘贴多条抖音分享口令、自动去水印、提取高清原图图集（优先无压缩 JPEG/PNG）、原图封面与原始背景音乐。
+                </p>
+                <div class="mock-bar-track"><div class="mock-bar-fill"></div></div>
+                <div style="display:flex;justify-content:space-between;font-size:11.5px;color:#687596;margin-top:6px;">
+                  <span>正在写入原子临时文件（取消自动清理）</span>
+                  <span>88%</span>
+                </div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;">
+                <span class="pill pill-cyan">无水印视频 MP4</span>
+                <span class="pill">高清图集批量</span>
+                <span class="pill">内置本地网页版</span>
+                <span class="pill">剪贴板监听</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="features">
+      <div class="section-head">
+        <span class="pill pill-cyan">核心能力</span>
+        <h2>为「极致画质」与「干净无残留」而生</h2>
+        <p>摒弃臃肿安装包、广告弹窗与画质压缩，让每一次收藏都保持原汁原味。</p>
+      </div>
+
+      <div class="bento-grid">
+        <article class="glass-card feature-card">
+          <div class="feature-icon">🎬</div>
+          <h3>真 · 最高画质优选引擎</h3>
+          <p>完整解析作品全部 <code>bit_rate</code> 档位，按分辨率面积、码率、帧率与编码智能排序，优先锁定 4K / 2K / 1080P60 无水印原画流，并支持一键切换 H.264 高兼容档位。</p>
+        </article>
+
+        <article class="glass-card feature-card">
+          <div class="feature-icon">🌐</div>
+          <h3>在线网页版 · 打开即用</h3>
+          <p>无需安装任何软件，直接访问本站点内置的 <a href="./app.html" style="color:var(--cyan);text-decoration:underline;">影匣网页版</a> 即可在线解析预览与下载；也支持一键对接桌面端内置服务或自建免费 Cloudflare Worker。</p>
+        </article>
+
+        <article class="glass-card feature-card">
+          <div class="feature-icon">🛡️</div>
+          <h3>零残留绿色运行</h3>
+          <p>不写 Windows 注册表、不在系统目录堆积垃圾缓存；下载中断自动清理 <code>.part</code> 临时碎片，可选 Cookie 仅留存内存，关闭即毁。</p>
+        </article>
+
+        <article class="glass-card feature-card">
+          <div class="feature-icon">🖼️</div>
+          <h3>图集、封面与音频全覆盖</h3>
+          <p>自动识别抖音图文/图集作品，优先提取非 WebP 高清原图一键整套下载；同时支持单独下载高清封面图与原始背景音乐。</p>
+        </article>
+
+        <article class="glass-card feature-card">
+          <div class="feature-icon">⚡</div>
+          <h3>剪贴板监听与批量队列</h3>
+          <p>桌面端支持一次粘贴多条分享口令批量解析，开启剪贴板监听后在抖音里复制链接即可自动捕获并排队下载。</p>
+        </article>
+
+        <article class="glass-card feature-card">
+          <div class="feature-icon">☁️</div>
+          <h3>GitHub Actions 透明构建</h3>
+          <p>所有 Windows <code>.exe</code> 均由 GitHub 官方云端环境从开源代码自动编译、执行自检并生成 <code>SHA256SUMS.txt</code>，安全可验证。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="downloads">
+      <div class="section-head">
+        <span class="pill pill-coral">最新发布</span>
+        <h2>获取影匣 Windows 桌面端</h2>
+        <p id="release-subtitle">正在同步 GitHub Releases 最新版本信息...</p>
+      </div>
+
+      <div class="download-grid">
+        <div class="glass-card dl-card featured">
+          <div>
+            <span class="pill pill-coral">推荐 · 单文件便携</span>
+            <h3>Portable 单文件版 (.exe)</h3>
+            <p>单个可执行文件，无需安装、无需 Python 环境，双击即可启动完整桌面端与内置网页版。</p>
+          </div>
+          <div>
+            <div class="dl-meta" id="portable-meta">Windows 10/11 x64 · 自动获取最新版本</div>
+            <a class="btn btn-primary" id="portable-dl-btn" style="width:100%;margin-top:12px;" href="https://github.com/NPLMSHJTR/yingxia-windows/releases/latest">
+              ⬇ 下载 YingXia-Windows-x64-Portable.exe
+            </a>
+          </div>
+        </div>
+
+        <div class="glass-card dl-card">
+          <div>
+            <span class="pill pill-emerald">极致干净 · 零临时目录</span>
+            <h3>Green 绿色免释放版 (.zip)</h3>
+            <p>解压即用，运行时不向系统 <code>%TEMP%</code> 释放临时文件；用完直接删除文件夹，真正 0 残留。</p>
+          </div>
+          <div>
+            <div class="dl-meta" id="green-meta">Windows 10/11 x64 · 绿色文件夹版</div>
+            <a class="btn btn-glass" id="green-dl-btn" style="width:100%;margin-top:12px;" href="https://github.com/NPLMSHJTR/yingxia-windows/releases/latest">
+              📦 下载 YingXia-Windows-x64-Green.zip
+            </a>
+          </div>
+        </div>
+
+        <div class="glass-card dl-card">
+          <div>
+            <span class="pill pill-cyan">免下载 · 跨平台通用</span>
+            <h3>影匣在线网页版 (Web)</h3>
+            <p>电脑、平板、手机浏览器直接打开即用，同样支持最高画质多档位优选与一键部署免费私有解析节点。</p>
+          </div>
+          <div>
+            <div class="dl-meta">零安装 · 浏览器直接运行</div>
+            <a class="btn btn-cyan" style="width:100%;margin-top:12px;" href="./app.html">
+              ⚡ 立即打开在线网页版 →
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div style="text-align:center;margin-top:20px;font-size:13px;color:var(--text-muted);">
+        <a id="sha-link" href="https://github.com/NPLMSHJTR/yingxia-windows/releases/latest" style="color:var(--cyan);text-decoration:underline;">查看 SHA256SUMS.txt 校验文件与更新日志</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>影匣 YingXia · MIT 开源协议 · 仅供个人学习与合规收藏使用，请尊重原作者版权</div>
+      <div style="display:flex;gap:18px;">
+        <a href="./app.html">在线网页版</a>
+        <a href="https://github.com/NPLMSHJTR/yingxia-windows/releases" target="_blank" rel="noopener">所有版本</a>
+        <a href="https://github.com/NPLMSHJTR/yingxia-windows" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./assets/landing.js"></script>
+</body>
+</html>

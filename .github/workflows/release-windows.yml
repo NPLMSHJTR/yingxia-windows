@@ -1,0 +1,68 @@
+name: Build & Release Windows Desktop (.exe)
+
+on:
+  push:
+    branches: ["main"]
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Optional tag name to publish a GitHub Release (e.g. v1.0.0)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install build & test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller pillow pytest
+
+      - name: Run unit tests
+        run: pytest -v
+
+      - name: Build Portable .exe and Green .zip + Smoke Test
+        run: python scripts/build_windows.py
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: yingxia-windows-x64
+          path: release-artifacts/*
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.release_tag || github.ref_name }}
+          name: 影匣 YingXia ${{ inputs.release_tag || github.ref_name }} (Windows x64)
+          generate_release_notes: true
+          body: |
+            ## 影匣 YingXia Windows 桌面端（抖音最高画质无水印下载）
+
+            ### 本次发布产物
+            - **`YingXia-Windows-x64-Portable.exe`** — 推荐：单文件绿色便携版，双击即用，不写注册表。
+            - **`YingXia-Windows-x64-Green.zip`** — 极致干净版：解压即用，零 `%TEMP%` 临时释放目录，用完直接删除文件夹零残留。
+            - **`SHA256SUMS.txt`** — 官方构建 SHA-256 哈希校验文件。
+
+            ### 在线网页版 & 官网
+            - 🌐 官网展示与下载：https://nplmshjtr.github.io/yingxia-windows/
+            - ⚡ 在线网页版（直接可用）：https://nplmshjtr.github.io/yingxia-windows/app.html
+          files: |
+            release-artifacts/YingXia-Windows-x64-Portable.exe
+            release-artifacts/YingXia-Windows-x64-Green.zip
+            release-artifacts/SHA256SUMS.txt

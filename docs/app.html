@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>影匣在线网页版 — 抖音最高画质无水印直接解析下载</title>
+  <meta name="description" content="影匣在线网页版：无需安装软件，粘贴抖音分享链接即可优选最高画质（4K/2K/1080P60 原画）无水印视频、图集原图、封面与背景音频。" />
+  <link rel="icon" type="image/svg+xml" href="./assets/logo.svg" />
+  <link rel="stylesheet" href="./assets/style.css" />
+</head>
+<body>
+  <div class="bg-mesh"></div>
+  <div class="bg-grid"></div>
+
+  <header class="navbar">
+    <a class="brand" href="./index.html">
+      <img src="./assets/logo.svg" alt="影匣 YingXia" />
+      <span>影匣网页版</span>
+      <span class="brand-tag">Web Studio</span>
+    </a>
+
+    <div class="nav-actions">
+      <span class="pill pill-emerald" id="engine-status-pill" title="点击配置解析引擎" style="cursor:pointer;">
+        <span class="status-dot" id="engine-status-dot"></span>
+        <span id="engine-status-text">检测解析引擎...</span>
+      </span>
+      <button class="btn btn-glass btn-sm" id="open-settings-btn" type="button">⚙ 引擎设置</button>
+      <a class="btn btn-primary btn-sm" href="./index.html#downloads">⬇ 下载桌面端 .exe</a>
+    </div>
+  </header>
+
+  <main class="container app-shell">
+    <section class="app-hero">
+      <div class="hero-badges" style="margin-bottom:10px;">
+        <span class="pill pill-cyan">免安装 · 浏览器即开即用</span>
+        <span class="pill pill-coral">自动锁定最高分辨率与最高码率</span>
+        <span class="pill pill-emerald">零本地垃圾残留</span>
+      </div>
+      <h1>粘贴抖音链接，<span class="gradient-text">立即提取最高画质</span></h1>
+      <p>支持直接粘贴抖音 App 分享口令、<code>v.douyin.com</code> 短链、网页端视频/图集链接，一次可粘贴多条批量解析。</p>
+    </section>
+
+    <section class="glass-card input-workspace">
+      <textarea
+        id="share-input"
+        class="share-textarea"
+        placeholder="在此粘贴抖音分享口令或作品链接（支持一次粘贴多条链接，自动识别去重）&#10;例如：4.89 复制打开抖音，看看【xxx的作品】 https://v.douyin.com/xxxxx/"
+      ></textarea>
+
+      <div class="workspace-toolbar">
+        <div class="toolbar-left">
+          <button class="btn btn-cyan btn-sm" id="paste-parse-btn" type="button">⚡ 一键粘贴并解析</button>
+          <button class="btn btn-glass btn-sm" id="paste-btn" type="button">📋 仅粘贴</button>
+          <button class="btn btn-glass btn-sm" id="clear-btn" type="button">清空</button>
+          <label class="toggle-label" title="取消勾选时优先 4K/2K HEVC 原画极清；勾选后优先 H.264 最佳播放器兼容性">
+            <input type="checkbox" id="prefer-h264" />
+            <span>优先 H.264 兼容性</span>
+          </label>
+        </div>
+        <div class="toolbar-right">
+          <button class="btn btn-primary" id="parse-btn" type="button">✨ 解析最高画质</button>
+        </div>
+      </div>
+
+      <div id="parse-feedback" style="margin-top:12px;font-size:13px;color:var(--text-secondary);display:none;"></div>
+    </section>
+
+    <section id="results-area" class="results-stack">
+      <div class="glass-card" id="empty-placeholder" style="padding:44px 24px;text-align:center;">
+        <div style="font-size:34px;margin-bottom:10px;">🎬</div>
+        <h3 style="margin:0 0 8px;font-size:18px;">等待解析抖音作品</h3>
+        <p style="margin:0 auto 18px;max-width:560px;font-size:14px;color:var(--text-secondary);">
+          自动提取作品全部分辨率档位（4K / 2K / 1080P60 / 1080P / 720P）、去除水印，支持直接预览播放、下载原画视频、整套高清图集、封面与音频。
+        </p>
+        <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
+          <span class="pill">① 优先自动连接本地影匣引擎（若已运行）</span>
+          <span class="pill">② 支持自配免费 Cloudflare Worker 极速专线</span>
+          <span class="pill">③ 内置免部署云端中继节点</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Engine Settings Modal -->
+  <div class="modal-backdrop" id="settings-modal">
+    <div class="glass-card modal-panel">
+      <div class="modal-header">
+        <h3>⚙ 网页版解析引擎与专线设置</h3>
+        <button class="btn btn-glass btn-sm" id="close-settings-btn" type="button">✕</button>
+      </div>
+
+      <div class="form-group">
+        <label for="engine-mode-select">解析模式</label>
+        <select id="engine-mode-select" class="form-input">
+          <option value="auto">智能自动优选（本地引擎 → 自定义 Worker → 内置云端中继）</option>
+          <option value="local">仅本地影匣引擎（http://127.0.0.1:18920）</option>
+          <option value="custom">仅自定义后端 / Cloudflare Worker API</option>
+          <option value="relay">仅内置公共云端中继（免部署直接用）</option>
+        </select>
+        <div class="form-hint">若公共中继偶尔限流，可开启桌面端「启动网页版」，或 30 秒免费部署下方 Cloudflare Worker 专线即可 100% 稳定直下。</div>
+      </div>
+
+      <div class="form-group">
+        <label for="custom-api-input">自定义 Cloudflare Worker / 自建后端地址（可选）</label>
+        <input id="custom-api-input" class="form-input" type="url" placeholder="例如：https://yingxia-api.yourname.workers.dev" />
+        <div class="form-hint">仅保存在浏览器会话设置中，可随时清空，不产生任何本地文件。</div>
+      </div>
+
+      <div class="form-group">
+        <label for="session-cookie-input">个人抖音 Cookie（可选 · 仅用于本地引擎 / 自建 Worker，绝不上传第三方）</label>
+        <input id="session-cookie-input" class="form-input" type="password" placeholder="仅存在当前页面内存，刷新即销毁，可解锁更多 4K 码率档位" />
+      </div>
+
+      <div class="form-group">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <label style="margin:0;">30 秒部署免费私有 Cloudflare Worker 专线代码</label>
+          <button class="btn btn-cyan btn-sm" id="copy-worker-btn" type="button">复制 Worker 代码</button>
+        </div>
+        <div class="code-box" id="worker-code-preview">正在加载 worker.js 模板...</div>
+        <div class="form-hint">登录 Cloudflare Workers → 新建 Worker → 粘贴代码部署 → 把生成的 <code>*.workers.dev</code> 链接填到上方即可永久免费高速直下！</div>
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;gap:10px;">
+        <button class="btn btn-glass" id="reset-settings-btn" type="button">恢复默认</button>
+        <button class="btn btn-primary" id="save-settings-btn" type="button">保存并检测</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Video Preview Modal -->
+  <div class="modal-backdrop" id="preview-modal">
+    <div class="glass-card modal-panel" style="width:min(760px,100%);">
+      <div class="modal-header">
+        <h3 id="preview-title">原画视频预览</h3>
+        <button class="btn btn-glass btn-sm" id="close-preview-btn" type="button">✕</button>
+      </div>
+      <video id="preview-video" class="video-preview-player" controls playsinline referrerpolicy="no-referrer"></video>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;flex-wrap:wrap;gap:10px;">
+        <span id="preview-hint" style="font-size:12px;color:var(--text-muted);">如因浏览器防盗链无法在线播放，请直接点击右侧下载或复制直链。</span>
+        <a class="btn btn-primary btn-sm" id="preview-download-btn" href="#" target="_blank" rel="noopener">⬇ 下载当前画质</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>影匣在线网页版 · 零本地垃圾残留 · <a href="./index.html" style="color:var(--cyan);">返回官网介绍</a></div>
+      <div>想要一键批量高速下载到硬盘？<a href="./index.html#downloads" style="color:var(--cyan);">获取 Windows 绿色版 (.exe)</a></div>
+    </div>
+  </footer>
+
+  <script src="./assets/web-app.js"></script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "yingxia-windows"
+version = "1.0.0"
+description = "影匣 YingXia — 抖音最高画质无水印 Windows 桌面端与在线网页版"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = [
+    "PySide6-Essentials>=6.7.0",
+    "requests>=2.31.0",
+]
+
+[project.scripts]
+yingxia = "yingxia.__main__:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

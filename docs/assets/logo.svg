@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="8" y1="8" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#141B30"/>
+      <stop offset="100%" stop-color="#080B14"/>
+    </linearGradient>
+    <linearGradient id="neon" x1="24" y1="24" x2="104" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#25F4EE"/>
+      <stop offset="52%" stop-color="#60A5FA"/>
+      <stop offset="100%" stop-color="#FE2C55"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="36" y1="28" x2="94" y2="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#25F4EE"/>
+      <stop offset="100%" stop-color="#FE2C55"/>
+    </linearGradient>
+  </defs>
+  <rect x="6" y="6" width="116" height="116" rx="28" fill="url(#bg)" stroke="url(#neon)" stroke-width="3.5"/>
+  <rect x="24" y="24" width="80" height="80" rx="20" fill="#0F1526" stroke="rgba(255,255,255,0.09)" stroke-width="2"/>
+  <!-- Stylized Play + Download Prism -->
+  <path d="M51 42.5C51 39.2 54.6 37.2 57.4 38.9L85.8 56.4C88.4 58 88.4 61.9 85.8 63.5L57.4 81C54.6 82.7 51 80.7 51 77.4V42.5Z" fill="url(#accent)"/>
+  <path d="M40 92H88" stroke="#25F4EE" stroke-width="5" stroke-linecap="round" opacity="0.9"/>
+  <circle cx="94" cy="34" r="5" fill="#25F4EE"/>
+</svg>
