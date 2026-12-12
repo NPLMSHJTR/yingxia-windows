@@ -33,7 +33,6 @@ AWEME_ID_PATTERNS = [
 ]
 
 CAPTCHA_MARKERS = (
-    "captcha",
     "verifycenter",
     "baxia-dialog",
     "secsdk-captcha",
@@ -119,7 +118,7 @@ def _find_aweme_item(router_data: dict[str, Any]) -> dict[str, Any] | None:
     if not isinstance(loader, dict):
         return None
 
-    for key, value in loader.items():
+    for value in loader.values():
         if not isinstance(value, dict):
             continue
         video_res = value.get("videoInfoRes")
@@ -132,7 +131,6 @@ def _find_aweme_item(router_data: dict[str, Any]) -> dict[str, Any] | None:
         if isinstance(value.get("item_list"), list) and value["item_list"]:
             return value["item_list"][0]
 
-    # Deep recursive fallback for unexpected page keys
     def _walk(node: Any) -> dict[str, Any] | None:
         if isinstance(node, dict):
             if "item_list" in node and isinstance(node["item_list"], list) and node["item_list"]:
@@ -195,7 +193,6 @@ def parse_aweme_item(
     avatar_urls = (author.get("avatar_larger") or author.get("avatar_thumb") or {}).get("url_list") or []
     author_avatar = avatar_urls[0] if avatar_urls else ""
 
-    # Cover: prefer origin_cover > cover > dynamic_cover
     cover_url = ""
     for cover_key in ("origin_cover", "cover", "dynamic_cover"):
         cover_obj = video.get(cover_key)
@@ -204,14 +201,12 @@ def parse_aweme_item(
             if cover_url:
                 break
 
-    # Music
     music_play = music.get("play_url") or {}
     music_urls = music_play.get("url_list") or ([music_play.get("uri")] if music_play.get("uri") else [])
     music_url = next((u for u in music_urls if isinstance(u, str) and u.startswith("http")), "")
     music_title = (music.get("title") or "").strip()
     music_author = (music.get("author") or "").strip()
 
-    # Detect images / slides (图集)
     raw_images = item.get("images") or []
     parsed_images: list[ImageItem] = []
     if isinstance(raw_images, list) and raw_images:
@@ -241,7 +236,6 @@ def parse_aweme_item(
         if not cover_url and parsed_images:
             cover_url = parsed_images[0].url
 
-    # Extract ALL video streams & rank by highest quality
     streams: list[VideoStream] = []
     seen_keys: set[tuple[str, int, int, int, bool]] = set()
 
@@ -286,7 +280,6 @@ def parse_aweme_item(
             )
         )
 
-    # 1. Inspect every entry in video.bit_rate (contains 4K / 2K / 1080P60 / 1080P / 720P streams)
     base_w = int(video.get("width") or 0)
     base_h = int(video.get("height") or 0)
     for br in video.get("bit_rate") or []:
@@ -307,7 +300,6 @@ def parse_aweme_item(
         quality_type = int(br.get("quality_type") or 0)
         _add_stream(urls, uri, w, h, bitrate, fps, is_h265, gear_name, data_size, quality_type)
 
-    # 2. Inspect top-level play_addr_265 / play_addr_h264 / play_addr
     for addr_key, is_h265_flag, label in (
         ("play_addr_265", True, "origin_265"),
         ("play_addr_h264", False, "origin_h264"),
@@ -323,7 +315,6 @@ def parse_aweme_item(
         data_size = int(addr.get("data_size") or 0)
         _add_stream(urls, uri, w, h, 0, 0, is_h265_flag, label, data_size, 0)
 
-    # 3. Also provide high-ratio aweme/v1/play direct candidate from primary video URI
     primary_uri = str((video.get("play_addr") or {}).get("uri") or "")
     if primary_uri and not primary_uri.startswith("http"):
         snssdk_1080 = f"https://aweme.snssdk.com/aweme/v1/play/?video_id={primary_uri}&ratio=1080p&line=0"
@@ -341,7 +332,6 @@ def parse_aweme_item(
                 0,
             )
 
-    # Sort streams: highest pixel area -> highest bitrate -> highest fps -> codec preference -> largest size
     def _rank_key(s: VideoStream) -> tuple[int, int, int, int, int]:
         codec_score = (0 if s.is_h265 else 1) if prefer_h264 else (1 if s.is_h265 else 0)
         return (s.pixel_area, s.bitrate, s.fps, s.data_size, codec_score)
@@ -354,7 +344,6 @@ def parse_aweme_item(
 
     duration_ms = int(item.get("duration") or video.get("duration") or 0)
     if 0 < duration_ms < 1000:
-        # Some responses store seconds instead of ms
         duration_ms *= 1000
 
     return MediaItem(
@@ -444,7 +433,6 @@ class DouyinParser:
         if aweme_id:
             return aweme_id, hint
 
-        # Check HTML body for embedded aweme_id as fallback
         aweme_id, hint = extract_aweme_id(resp.text[:40000])
         if aweme_id:
             return aweme_id, hint
@@ -452,7 +440,7 @@ class DouyinParser:
         raise ParseError("无法从该短链中提取抖音作品 ID，请确认链接有效且作品未被删除或设为私密。")
 
     def _fetch_mobile_share_item(self, aweme_id: str, hint: str = "video") -> dict[str, Any]:
-        """Fetch public iesdouyin share page and parse window._ROUTER_DATA."""
+        """Fetch public iesdouyin share page and extract window._ROUTER_DATA BEFORE checking verification markers."""
         paths = (
             [f"/share/slides/{aweme_id}/", f"/share/video/{aweme_id}/", f"/share/note/{aweme_id}/"]
             if hint == "images"
@@ -474,17 +462,20 @@ class DouyinParser:
                 continue
 
             html = resp.text or ""
-            lower_html = html.lower()
-            if any(marker in lower_html for marker in CAPTCHA_MARKERS):
-                raise ParseError(
-                    "抖音当前触发了安全验证页面。影匣不绕过验证码，请稍后重试，或在设置中填入您自己的浏览器 Cookie 后再试。"
-                )
-
+            # Always extract window._ROUTER_DATA first! Normal iesdouyin pages contain bundled SDK strings
+            # mentioning 'captcha', so checking for CAPTCHA markers first causes false positives.
             router_data = _extract_json_after_marker(html, "window._ROUTER_DATA")
             if router_data:
                 item = _find_aweme_item(router_data)
                 if item:
                     return item
+
+            lower_html = html.lower()
+            if any(marker in lower_html for marker in CAPTCHA_MARKERS):
+                raise ParseError(
+                    "抖音当前返回了安全验证页面。影匣不绕过验证码，请稍后重试，或在设置中填入您自己的浏览器 Cookie 后再试。"
+                )
+
             last_error = "页面未返回公开作品数据（作品可能已删除、设为私密或仅限粉丝可见）"
 
         raise ParseError(last_error)

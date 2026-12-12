@@ -94,6 +94,8 @@ class YingXiaWebServer:
                 self.send_header("Access-Control-Allow-Origin", "*")
                 self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
                 self.send_header("Access-Control-Allow-Headers", "Content-Type, X-YingXia-Cookie")
+                # Allow public HTTPS pages (GitHub Pages) to talk to localhost 127.0.0.1 in Chrome/Edge
+                self.send_header("Access-Control-Allow-Private-Network", "true")
 
             def _send_json(self, payload: dict[str, Any], status: int = HTTPStatus.OK) -> None:
                 body = json.dumps(payload, ensure_ascii=False).encode("utf-8")

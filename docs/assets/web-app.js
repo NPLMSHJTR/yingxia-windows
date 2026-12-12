@@ -1,20 +1,17 @@
-/* YingXia Web App — Multi-Engine Highest-Quality Douyin Parser & Downloader */
+/* YingXia Web App v1.0.1 — Zero-CORS-Failure Multi-Backend Douyin Highest-Quality Engine */
 (() => {
-  const LOCAL_BASE =
-    window.location.hostname === "127.0.0.1" || window.location.hostname === "localhost"
-      ? window.location.origin
-      : "http://127.0.0.1:18920";
-
+  const SAME_ORIGIN = window.location.origin;
+  const LOCAL_BASE = "http://127.0.0.1:18920";
   const STORAGE_KEY_MODE = "yingxia_engine_mode";
   const STORAGE_KEY_API = "yingxia_custom_api";
 
   const state = {
     mode: localStorage.getItem(STORAGE_KEY_MODE) || "auto",
     customApi: (localStorage.getItem(STORAGE_KEY_API) || "").replace(/\/+$/, ""),
-    sessionCookie: "", // In-memory only, zero persistence
-    localAvailable: false,
-    activeEngineLabel: "检测中...",
+    sessionCookie: "",
     activeApiBase: "",
+    activeEngineLabel: "检测中...",
+    engineReady: false,
     items: [],
   };
 
@@ -28,6 +25,9 @@
     feedback: document.getElementById("parse-feedback"),
     resultsArea: document.getElementById("results-area"),
     emptyPlaceholder: document.getElementById("empty-placeholder"),
+    setupBanner: document.getElementById("backend-setup-banner"),
+    bannerOpenSettings: document.getElementById("banner-open-settings"),
+    bannerRecheckLocal: document.getElementById("banner-recheck-local"),
     enginePill: document.getElementById("engine-status-pill"),
     engineDot: document.getElementById("engine-status-dot"),
     engineText: document.getElementById("engine-status-text"),
@@ -55,27 +55,7 @@
     els.toast.classList.toggle("error", isError);
     els.toast.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => els.toast.classList.remove("show"), 3200);
-  }
-
-  function formatSize(bytes) {
-    if (!bytes || bytes <= 0) return "";
-    const units = ["B", "KB", "MB", "GB"];
-    let val = bytes;
-    let i = 0;
-    while (val >= 1024 && i < units.length - 1) {
-      val /= 1024;
-      i++;
-    }
-    return i >= 2 ? `${val.toFixed(2)} ${units[i]}` : `${Math.round(val)} ${units[i]}`;
-  }
-
-  function formatDuration(ms) {
-    if (!ms || ms <= 0) return "00:00";
-    const total = Math.round(ms / 1000);
-    const m = Math.floor(total / 60);
-    const s = total % 60;
-    return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    toastTimer = setTimeout(() => els.toast.classList.remove("show"), 3600);
   }
 
   function sanitizeFilename(name) {
@@ -93,8 +73,6 @@
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
   }
-
-  /* ---------------- Client-Side Highest-Quality Douyin Parser (Cloud Relay Mode) ---------------- */
 
   function extractTargets(text) {
     const urlRe = /https?:\/\/[^\s<>"'，。！？；：、\]）)]+/gi;
@@ -120,356 +98,75 @@
     return found;
   }
 
-  function extractAwemeId(str) {
-    const patterns = [
-      /\/(?:video|note|slides|share\/video|share\/note|share\/slides)\/(\d{15,22})/i,
-      /[?&](?:modal_id|aweme_id|item_ids?)=(\d{15,22})/i,
-      /(?<!\d)(\d{18,20})(?!\d)/,
-    ];
-    for (const re of patterns) {
-      const match = str.match(re);
-      if (match) return match[1];
-    }
-    return null;
-  }
-
-  function toWatermarkFree(url) {
-    if (!url) return "";
-    return url.replace(/\/playwm\//g, "/play/").replace(/playwm/g, "play");
-  }
-
-  function tierLabel(w, h, gear = "") {
-    const s = Math.min(w || 0, h || 0);
-    const l = Math.max(w || 0, h || 0);
-    const g = String(gear || "").toLowerCase();
-    if (s >= 2160 || l >= 3840 || g.includes("2160") || g.includes("4k")) return "4K 超清原画";
-    if (s >= 1440 || l >= 2560 || g.includes("1440") || g.includes("2k")) return "2K 极清原画";
-    if (s >= 1080 || l >= 1920 || g.includes("1080")) return "1080P 原画";
-    if (s >= 720 || l >= 1280 || g.includes("720")) return "720P 高清";
-    if (s >= 540 || g.includes("540")) return "540P 标清";
-    return s > 0 ? `${s}P` : "原画无水印";
-  }
-
-  function extractBalancedJson(html, marker) {
-    const idx = html.indexOf(marker);
-    if (idx < 0) return null;
-    const start = html.indexOf("{", idx + marker.length);
-    if (start < 0) return null;
-    let depth = 0;
-    let inStr = false;
-    let escaped = false;
-    for (let i = start; i < html.length; i++) {
-      const ch = html[i];
-      if (inStr) {
-        if (escaped) {
-          escaped = false;
-        } else if (ch === "\\") {
-          escaped = true;
-        } else if (ch === '"') {
-          inStr = false;
-        }
-      } else {
-        if (ch === '"') inStr = true;
-        else if (ch === "{") depth++;
-        else if (ch === "}") {
-          depth--;
-          if (depth === 0) {
-            try {
-              return JSON.parse(html.slice(start, i + 1));
-            } catch {
-              return null;
-            }
-          }
-        }
-      }
-    }
-    return null;
-  }
-
-  function findAwemeItem(routerData) {
-    const loader = routerData && routerData.loaderData;
-    if (!loader || typeof loader !== "object") return null;
-    for (const val of Object.values(loader)) {
-      if (!val || typeof val !== "object") continue;
-      if (val.videoInfoRes && Array.isArray(val.videoInfoRes.item_list) && val.videoInfoRes.item_list.length) {
-        return val.videoInfoRes.item_list[0];
-      }
-      if (val.aweme_detail) return val.aweme_detail;
-      if (Array.isArray(val.item_list) && val.item_list.length) return val.item_list[0];
-    }
-    return null;
-  }
-
-  function pickBestImage(urlList) {
-    const valid = (urlList || []).filter((u) => typeof u === "string" && u.startsWith("http"));
-    if (!valid.length) return "";
-    const nonWebp = valid.filter((u) => !u.toLowerCase().includes(".webp") && !u.toLowerCase().includes("~tplv-dy-resize"));
-    return (nonWebp[0] || valid[0]);
-  }
-
-  function normalizeAwemeItem(item, awemeId, preferH264) {
-    const id = String(item.aweme_id || awemeId || "");
-    const author = item.author || {};
-    const stats = item.statistics || {};
-    const video = item.video || {};
-    const music = item.music || {};
-
-    let coverUrl = "";
-    for (const k of ["origin_cover", "cover", "dynamic_cover"]) {
-      if (video[k] && Array.isArray(video[k].url_list) && video[k].url_list.length) {
-        coverUrl = pickBestImage(video[k].url_list);
-        if (coverUrl) break;
-      }
-    }
-
-    const images = [];
-    if (Array.isArray(item.images)) {
-      item.images.forEach((img, i) => {
-        const u = pickBestImage(img.url_list || img.download_url_list || []);
-        if (u) {
-          images.push({
-            index: i + 1,
-            url: u,
-            width: img.width || 0,
-            height: img.height || 0,
-          });
-        }
-      });
-      if (!coverUrl && images.length) coverUrl = images[0].url;
-    }
-
-    const streams = [];
-    const seen = new Set();
-    const baseW = Number(video.width || 0);
-    const baseH = Number(video.height || 0);
-
-    const addStream = (urls, uri, w, h, bitrate, fps, isH265, gearName, dataSize) => {
-      const cleanUrls = (urls || [])
-        .filter((u) => typeof u === "string" && u.startsWith("http"))
-        .map(toWatermarkFree);
-      if (!cleanUrls.length && uri) {
-        cleanUrls.push(`https://aweme.snssdk.com/aweme/v1/play/?video_id=${uri}&ratio=1080p&line=0`);
-      }
-      if (!cleanUrls.length) return;
-      const key = `${uri || cleanUrls[0]}|${w}|${h}|${bitrate}|${isH265}`;
-      if (seen.has(key)) return;
-      seen.add(key);
-
-      const tLabel = tierLabel(w, h, gearName);
-      const resText = w && h ? `${w}×${h}` : "原始分辨率";
-      const codec = isH265 ? "HEVC (H.265)" : "H.264";
-      const brText = bitrate > 0 ? `${(bitrate / 1_000_000).toFixed(2)} Mbps` : "";
-      const sizeText = formatSize(dataSize);
-      const parts = [tLabel, resText, fps >= 45 ? `${fps}fps` : "", codec, brText, sizeText].filter(Boolean);
-
-      streams.push({
-        url: cleanUrls[0],
-        backup_urls: cleanUrls.slice(1),
-        uri,
-        width: w,
-        height: h,
-        bitrate,
-        fps,
-        codec,
-        is_h265: isH265,
-        gear_name: gearName,
-        data_size: dataSize,
-        tier_label: tLabel,
-        resolution_text: resText,
-        bitrate_mbps: brText,
-        size_text: sizeText,
-        display_label: parts.join(" · "),
-      });
-    };
-
-    for (const br of video.bit_rate || []) {
-      const pa = br.play_addr || {};
-      const w = Number(pa.width || baseW || 0);
-      const h = Number(pa.height || baseH || 0);
-      const gear = String(br.gear_name || "");
-      const isH265 = Boolean(br.is_h265 || br.is_bytevc1 || gear.includes("265") || gear.includes("bytevc1"));
-      addStream(pa.url_list, String(pa.uri || ""), w, h, Number(br.bit_rate || 0), Number(br.FPS || br.fps || 0), isH265, gear, Number(pa.data_size || 0));
-    }
-
-    for (const [k, h265, lbl] of [
-      ["play_addr_265", true, "origin_265"],
-      ["play_addr_h264", false, "origin_h264"],
-      ["play_addr", false, "origin_play"],
-    ]) {
-      const pa = video[k];
-      if (pa && typeof pa === "object") {
-        addStream(pa.url_list, String(pa.uri || ""), Number(pa.width || baseW), Number(pa.height || baseH), 0, 0, h265, lbl, Number(pa.data_size || 0));
-      }
-    }
-
-    streams.sort((a, b) => {
-      const areaDiff = b.width * b.height - a.width * a.height;
-      if (areaDiff !== 0) return areaDiff;
-      if (b.bitrate !== a.bitrate) return b.bitrate - a.bitrate;
-      if (b.fps !== a.fps) return b.fps - a.fps;
-      if (b.data_size !== a.data_size) return b.data_size - a.data_size;
-      const ca = preferH264 ? (a.is_h265 ? 0 : 1) : (a.is_h265 ? 1 : 0);
-      const cb = preferH264 ? (b.is_h265 ? 0 : 1) : (b.is_h265 ? 1 : 0);
-      return cb - ca;
-    });
-
-    const musicUrls = (music.play_url && music.play_url.url_list) || [];
-    const mediaType = images.length && (!streams.length || item.aweme_type === 68) ? "images" : "video";
-    let dur = Number(item.duration || video.duration || 0);
-    if (dur > 0 && dur < 1000) dur *= 1000;
-
-    return {
-      aweme_id: id,
-      media_type: mediaType,
-      title: (item.desc || "").trim() || `抖音作品_${id}`,
-      author_name: (author.nickname || "未知作者").trim(),
-      cover_url: coverUrl,
-      duration_ms: dur,
-      duration_text: formatDuration(dur),
-      stats: {
-        digg_count: Number(stats.digg_count || 0),
-        comment_count: Number(stats.comment_count || 0),
-        collect_count: Number(stats.collect_count || 0),
-      },
-      music: {
-        title: music.title || "",
-        url: musicUrls.find((u) => typeof u === "string" && u.startsWith("http")) || "",
-      },
-      best_stream: streams[0] || null,
-      streams,
-      images,
-    };
-  }
-
-  const RELAY_PROVIDERS = [
-    (u) => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
-    (u) => `https://corsproxy.io/?url=${encodeURIComponent(u)}`,
-    (u) => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`,
-  ];
-
-  async function fetchViaRelays(targetUrl) {
-    let lastErr = "中继节点无响应";
-    for (const build of RELAY_PROVIDERS) {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 11000);
-      try {
-        const resp = await fetch(build(targetUrl), { signal: controller.signal });
-        clearTimeout(timer);
-        if (resp.ok) {
-          const text = await resp.text();
-          if (text && text.length > 200) return text;
-        }
-        lastErr = `HTTP ${resp.status}`;
-      } catch (e) {
-        clearTimeout(timer);
-        lastErr = e.name === "AbortError" ? "请求超时" : e.message;
-      }
-    }
-    throw new Error(lastErr);
-  }
-
-  const MEMORY_CACHE = new Map();
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-  async function parseViaCloudRelay(rawText, preferH264) {
-    const targets = extractTargets(rawText);
-    if (!targets.length) throw new Error("未检测到有效的抖音链接或作品 ID");
-
-    const items = [];
-    const errors = [];
-
-    for (let idx = 0; idx < targets.length; idx++) {
-      const target = targets[idx];
-      if (idx > 0) {
-        // Polite randomized spacing between batch links to avoid triggering rate limits
-        await sleep(900 + Math.floor(Math.random() * 650));
-      }
-      try {
-        let awemeId = extractAwemeId(target);
-        if (!awemeId && target.startsWith("http")) {
-          const shortHtml = await fetchViaRelays(target);
-          awemeId = extractAwemeId(shortHtml);
-        }
-        if (!awemeId) {
-          throw new Error("公共中继暂未能展开该短链，建议直接粘贴完整作品链接、配置免费 Cloudflare Worker 或使用本地桌面端。");
-        }
-
-        const cacheKey = `${awemeId}:${preferH264 ? "1" : "0"}`;
-        const cached = MEMORY_CACHE.get(cacheKey);
-        if (cached && Date.now() - cached.ts < 10 * 60 * 1000) {
-          items.push(cached.item);
-          continue;
-        }
-
-        const shareUrl = `https://www.iesdouyin.com/share/video/${awemeId}/`;
-        const html = await fetchViaRelays(shareUrl);
-        const lower = html.toLowerCase();
-        if (lower.includes("captcha") || lower.includes("verifycenter") || lower.includes("secsdk-captcha")) {
-          throw new Error("抖音当前返回了安全验证页（不绕过验证码），请稍后重试或使用本地桌面端 / 私有 Worker。");
-        }
-        const routerData = extractBalancedJson(html, "window._ROUTER_DATA");
-        const aweme = findAwemeItem(routerData);
-        if (!aweme) {
-          throw new Error("公共中继未解析到作品数据（可能节点被限流或作品为私密）。点击右上角「引擎设置」可 30 秒配置免费私有 Worker。");
-        }
-        const normalized = normalizeAwemeItem(aweme, awemeId, preferH264);
-        MEMORY_CACHE.set(cacheKey, { ts: Date.now(), item: normalized });
-        items.push(normalized);
-      } catch (err) {
-        errors.push({ target, error: err.message || String(err) });
-      }
-    }
-
-    return { ok: items.length > 0, items, errors, error: errors[0]?.error || "" };
-  }
-
-  /* ---------------- Engine Detection & Dispatch ---------------- */
-
-  async function checkHealth(baseUrl) {
-    if (!baseUrl) return false;
+  async function probeHealth(baseUrl, timeoutMs = 2200) {
+    if (!baseUrl) return null;
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 1800);
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
-      const resp = await fetch(`${baseUrl}/api/health`, { signal: controller.signal });
+      const resp = await fetch(`${baseUrl}/api/health`, {
+        method: "GET",
+        signal: controller.signal,
+        cache: "no-store",
+      });
       clearTimeout(timer);
-      if (!resp.ok) return false;
-      const data = await resp.json();
-      return Boolean(data && data.ok);
+      if (!resp.ok) return null;
+      const data = await resp.json().catch(() => null);
+      if (data && data.ok) return data;
     } catch {
       clearTimeout(timer);
-      return false;
     }
+    return null;
   }
 
   async function refreshEngineStatus() {
-    els.engineText.textContent = "检测解析引擎...";
-    state.localAvailable = await checkHealth(LOCAL_BASE);
+    els.engineText.textContent = "检测可用引擎...";
+    state.activeApiBase = "";
+    state.engineReady = false;
 
-    let active = "relay";
-    if (state.mode === "local") active = "local";
-    else if (state.mode === "custom") active = "custom";
-    else if (state.mode === "relay") active = "relay";
-    else {
-      if (state.localAvailable) active = "local";
-      else if (state.customApi) active = "custom";
-      else active = "relay";
-    }
-
-    if (active === "local") {
-      state.activeApiBase = LOCAL_BASE;
-      state.activeEngineLabel = state.localAvailable ? "本地影匣引擎 · 极速直连" : "本地引擎未启动";
-      els.engineDot.style.background = state.localAvailable ? "var(--emerald)" : "var(--coral)";
-    } else if (active === "custom") {
-      state.activeApiBase = state.customApi;
-      state.activeEngineLabel = state.customApi ? "私有 Worker 专线 · 就绪" : "未配置 Worker 地址";
-      els.engineDot.style.background = state.customApi ? "var(--cyan)" : "var(--amber)";
+    const candidates = [];
+    if (state.mode === "custom") {
+      if (state.customApi) candidates.push({ base: state.customApi, label: "私有专线 · 已就绪" });
+    } else if (state.mode === "local") {
+      candidates.push({ base: LOCAL_BASE, label: "本地影匣引擎 · 极速直连" });
     } else {
-      state.activeApiBase = "";
-      state.activeEngineLabel = "云端中继引擎 · 开箱即用";
-      els.engineDot.style.background = "var(--cyan)";
+      // Auto mode: 1) Same-origin backend (Vercel / Local YingXia --web) -> 2) Custom Worker/Vercel -> 3) Local Desktop Engine
+      if (SAME_ORIGIN && !SAME_ORIGIN.includes("github.io") && !SAME_ORIGIN.startsWith("file:")) {
+        candidates.push({ base: SAME_ORIGIN, label: "云端同源引擎 · 极速就绪" });
+      }
+      if (state.customApi) {
+        candidates.push({ base: state.customApi, label: "私有专线 · 已就绪" });
+      }
+      if (SAME_ORIGIN !== LOCAL_BASE) {
+        candidates.push({ base: LOCAL_BASE, label: "本地影匣引擎 · 极速直连" });
+      }
     }
-    els.engineText.textContent = state.activeEngineLabel;
+
+    for (const cand of candidates) {
+      const info = await probeHealth(cand.base);
+      if (info) {
+        state.activeApiBase = cand.base;
+        state.engineReady = true;
+        state.activeEngineLabel = info.engine === "yingxia-local"
+          ? "本地影匣引擎 · 极速直连"
+          : (info.engine === "vercel" ? "Vercel 同源引擎 · 已就绪" : cand.label);
+        break;
+      }
+    }
+
+    if (state.engineReady) {
+      els.engineDot.style.background = "var(--emerald)";
+      els.engineDot.style.boxShadow = "0 0 10px var(--emerald)";
+      els.engineText.textContent = state.activeEngineLabel;
+      if (els.setupBanner) els.setupBanner.style.display = "none";
+    } else {
+      els.engineDot.style.background = "var(--amber)";
+      els.engineDot.style.boxShadow = "0 0 10px var(--amber)";
+      els.engineText.textContent = "待接入解析引擎（点此 30 秒开启）";
+      if (els.setupBanner) els.setupBanner.style.display = "block";
+    }
   }
+
+  const MEMORY_CACHE = new Map();
 
   async function parseLinks() {
     const text = els.input.value.trim();
@@ -478,46 +175,82 @@
       return;
     }
 
+    const targets = extractTargets(text);
+    if (!targets.length) {
+      showToast("未识别到有效的抖音链接或作品 ID", true);
+      return;
+    }
+
+    if (!state.engineReady) {
+      // Try one quick re-probe in case user just started Desktop Web Mode
+      await refreshEngineStatus();
+    }
+
+    if (!state.engineReady) {
+      els.feedback.style.display = "block";
+      els.feedback.style.color = "var(--amber)";
+      els.feedback.innerHTML =
+        `已识别 <strong>${targets.length}</strong> 条抖音链接，但当前 GitHub Pages 纯静态页尚未连接解析引擎。` +
+        `请点击上方「<strong>☁️ 一键免费部署到 Vercel</strong>」或启动 Windows 桌面端「<strong>启动网页版</strong>」后重试。`;
+      if (els.setupBanner) {
+        els.setupBanner.style.display = "block";
+        els.setupBanner.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+      showToast("请先接入 Vercel / Worker 或启动桌面端网页模式", true);
+      return;
+    }
+
+    const preferH264 = els.preferH264.checked;
+    const cacheKey = `${state.activeApiBase}|${preferH264 ? 1 : 0}|${targets.join(",")}`;
+    const cached = MEMORY_CACHE.get(cacheKey);
+    if (cached && Date.now() - cached.ts < 10 * 60 * 1000) {
+      state.items = [...cached.items, ...state.items.filter((old) => !cached.items.some((n) => n.aweme_id === old.aweme_id))];
+      renderResults();
+      els.feedback.style.display = "block";
+      els.feedback.style.color = "var(--emerald)";
+      els.feedback.textContent = `✓ 已从内存缓存瞬间加载 ${cached.items.length} 条最高画质作品（0 重复请求）`;
+      showToast("已命中内存缓存");
+      return;
+    }
+
     els.parseBtn.disabled = true;
     els.parseBtn.textContent = "正在优选最高画质...";
     els.feedback.style.display = "block";
     els.feedback.style.color = "var(--cyan)";
-    els.feedback.textContent = `正在使用「${state.activeEngineLabel}」提取全部分辨率流...`;
-
-    const preferH264 = els.preferH264.checked;
+    els.feedback.textContent = `正在通过「${state.activeEngineLabel}」提取最高画质原画流...`;
 
     try {
-      let data;
-      if (state.activeApiBase) {
-        const headers = { "Content-Type": "application/json" };
-        if (state.sessionCookie) headers["X-YingXia-Cookie"] = state.sessionCookie;
-        const resp = await fetch(`${state.activeApiBase}/api/parse`, {
-          method: "POST",
-          headers,
-          body: JSON.stringify({ text, prefer_h264: preferH264, cookie: state.sessionCookie }),
-        });
-        data = await resp.json();
-        if (!resp.ok && !data.items) throw new Error(data.error || `HTTP ${resp.status}`);
-      } else {
-        data = await parseViaCloudRelay(text, preferH264);
-      }
+      const headers = { "Content-Type": "application/json" };
+      if (state.sessionCookie) headers["X-YingXia-Cookie"] = state.sessionCookie;
+      const resp = await fetch(`${state.activeApiBase}/api/parse`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ text, prefer_h264: preferH264, cookie: state.sessionCookie }),
+      });
 
+      const data = await resp.json().catch(() => ({ ok: false, error: `后端返回异常状态 HTTP ${resp.status}` }));
       if (data.items && data.items.length) {
+        MEMORY_CACHE.set(cacheKey, { ts: Date.now(), items: data.items });
         state.items = [...data.items, ...state.items.filter((old) => !data.items.some((n) => n.aweme_id === old.aweme_id))];
         renderResults();
         els.feedback.style.color = "var(--emerald)";
-        els.feedback.textContent = `✓ 成功解析 ${data.items.length} 条作品，已自动选中最高画质原画流！`;
+        els.feedback.textContent = `✓ 成功解析 ${data.items.length} 条作品，已自动锁定最高画质无水印流！`;
         showToast(`解析成功 ${data.items.length} 条作品`);
       } else {
-        const msg = data.error || (data.errors && data.errors[0]?.error) || "未能解析该链接";
+        const msg = data.error || (data.errors && data.errors[0]?.error) || "未能解析到公开作品数据";
         els.feedback.style.color = "#ff6b8b";
         els.feedback.textContent = `解析提示：${msg}`;
         showToast(msg, true);
       }
     } catch (err) {
+      const friendly =
+        err.name === "TypeError"
+          ? "无法连接到已配置的解析后端，请检查后端地址是否正确、或确认桌面端「本地网页版」仍在运行。"
+          : err.message;
       els.feedback.style.color = "#ff6b8b";
-      els.feedback.textContent = `解析失败：${err.message}`;
-      showToast(err.message || "解析失败", true);
+      els.feedback.textContent = `连接异常：${friendly}`;
+      showToast(friendly, true);
+      await refreshEngineStatus();
     } finally {
       els.parseBtn.disabled = false;
       els.parseBtn.textContent = "✨ 解析最高画质";
@@ -531,17 +264,16 @@
     return mediaUrl;
   }
 
-  function buildImageProxyUrl(imgUrl) {
-    if (state.activeApiBase && imgUrl) {
-      return `${state.activeApiBase}/api/proxy?url=${encodeURIComponent(imgUrl)}`;
+  function buildProxyUrl(mediaUrl) {
+    if (state.activeApiBase && mediaUrl) {
+      return `${state.activeApiBase}/api/proxy?url=${encodeURIComponent(mediaUrl)}`;
     }
-    return imgUrl;
+    return mediaUrl;
   }
 
   function triggerDownload(url, filename) {
-    const target = buildDownloadUrl(url, filename);
     const a = document.createElement("a");
-    a.href = target;
+    a.href = buildDownloadUrl(url, filename);
     a.download = filename;
     a.target = "_blank";
     a.rel = "noopener noreferrer";
@@ -568,7 +300,7 @@
       const baseName = sanitizeFilename(`[${item.author_name}] ${item.title}`);
 
       const coverHtml = item.cover_url
-        ? `<img src="${escapeHtml(buildImageProxyUrl(item.cover_url))}" alt="封面" referrerpolicy="no-referrer" />`
+        ? `<img src="${escapeHtml(buildProxyUrl(item.cover_url))}" alt="封面" referrerpolicy="no-referrer" />`
         : `<span style="color:var(--text-muted);font-size:13px;">无封面</span>`;
 
       card.innerHTML = `
@@ -603,7 +335,7 @@
           dlBtn.textContent = `⬇ 下载 ${stream.tier_label} (.mp4)`;
           dlBtn.onclick = () => {
             triggerDownload(stream.url, `${baseName} [${stream.tier_label}].mp4`);
-            showToast(state.activeApiBase ? "已开始最高画质文件下载" : "已打开最高画质直链，如未自动保存请右键另存为");
+            showToast(`正在下载 ${stream.tier_label} 无水印原画`);
           };
           actionBar.appendChild(dlBtn);
 
@@ -620,7 +352,7 @@
           copyBtn.textContent = "🔗 复制无水印直链";
           copyBtn.onclick = async () => {
             await navigator.clipboard.writeText(stream.url);
-            showToast("已复制所选画质无水印直链");
+            showToast("已复制所选最高画质无水印直链");
           };
           actionBar.appendChild(copyBtn);
         }
@@ -680,7 +412,7 @@
           cell.className = "slide-thumb";
           const dlHref = buildDownloadUrl(img.url, `${baseName}_${String(img.index).padStart(2, "0")}.jpg`);
           cell.innerHTML = `
-            <img src="${escapeHtml(buildImageProxyUrl(img.url))}" alt="图集 ${img.index}" referrerpolicy="no-referrer" loading="lazy" />
+            <img src="${escapeHtml(buildProxyUrl(img.url))}" alt="图集 ${img.index}" referrerpolicy="no-referrer" loading="lazy" />
             <a href="${escapeHtml(dlHref)}" target="_blank" rel="noopener noreferrer" download>原图 #${img.index}</a>
           `;
           imgGrid.appendChild(cell);
@@ -694,10 +426,7 @@
 
   function openPreview(title, streamUrl, filename) {
     els.previewTitle.textContent = title.slice(0, 42);
-    const playUrl = state.activeApiBase
-      ? `${state.activeApiBase}/api/proxy?url=${encodeURIComponent(streamUrl)}`
-      : streamUrl;
-    els.previewVideo.src = playUrl;
+    els.previewVideo.src = buildProxyUrl(streamUrl);
     els.previewDownloadBtn.href = buildDownloadUrl(streamUrl, filename);
     els.previewDownloadBtn.download = filename;
     els.previewModal.classList.add("open");
@@ -711,24 +440,30 @@
     els.previewModal.classList.remove("open");
   }
 
-  /* ---------------- Worker Template Loader ---------------- */
-  const WORKER_FALLBACK_URL = "https://raw.githubusercontent.com/NPLMSHJTR/yingxia-windows/main/cloudflare-worker/worker.js";
+  const WORKER_RAW_URL = "https://raw.githubusercontent.com/NPLMSHJTR/yingxia-windows/main/cloudflare-worker/worker.js";
   let workerSourceCache = "";
 
   async function loadWorkerTemplate() {
     if (workerSourceCache) return;
     try {
-      const resp = await fetch(WORKER_FALLBACK_URL);
+      const resp = await fetch(WORKER_RAW_URL);
       if (resp.ok) {
         workerSourceCache = await resp.text();
         els.workerPreview.textContent = workerSourceCache;
         return;
       }
     } catch {}
-    els.workerPreview.textContent = `// 请前往 GitHub 仓库 cloudflare-worker/worker.js 复制完整代码\n// https://github.com/NPLMSHJTR/yingxia-windows/blob/main/cloudflare-worker/worker.js`;
+    els.workerPreview.textContent = "// 请前往 GitHub 仓库 cloudflare-worker/worker.js 复制完整代码\n// https://github.com/NPLMSHJTR/yingxia-windows/blob/main/cloudflare-worker/worker.js";
   }
 
-  /* ---------------- Event Bindings ---------------- */
+  const openSettings = () => {
+    els.modeSelect.value = state.mode;
+    els.customApiInput.value = state.customApi;
+    els.cookieInput.value = state.sessionCookie;
+    els.settingsModal.classList.add("open");
+    loadWorkerTemplate();
+  };
+
   els.parseBtn.addEventListener("click", parseLinks);
   els.input.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key === "Enter") parseLinks();
@@ -771,16 +506,16 @@
     renderResults();
   });
 
-  const openSettings = () => {
-    els.modeSelect.value = state.mode;
-    els.customApiInput.value = state.customApi;
-    els.cookieInput.value = state.sessionCookie;
-    els.settingsModal.classList.add("open");
-    loadWorkerTemplate();
-  };
-
   els.settingsBtn.addEventListener("click", openSettings);
   els.enginePill.addEventListener("click", openSettings);
+  if (els.bannerOpenSettings) els.bannerOpenSettings.addEventListener("click", openSettings);
+  if (els.bannerRecheckLocal) {
+    els.bannerRecheckLocal.addEventListener("click", async () => {
+      await refreshEngineStatus();
+      showToast(state.engineReady ? `已连接：${state.activeEngineLabel}` : "未检测到本地桌面端，请先点击桌面端「启动网页版」", !state.engineReady);
+    });
+  }
+
   els.closeSettingsBtn.addEventListener("click", () => els.settingsModal.classList.remove("open"));
   els.settingsModal.addEventListener("click", (e) => {
     if (e.target === els.settingsModal) els.settingsModal.classList.remove("open");
@@ -795,7 +530,7 @@
     else localStorage.removeItem(STORAGE_KEY_API);
     els.settingsModal.classList.remove("open");
     await refreshEngineStatus();
-    showToast(`引擎已切换：${state.activeEngineLabel}`);
+    showToast(state.engineReady ? `连通成功：${state.activeEngineLabel}` : "保存成功，但暂未检测到可用后端（请核对地址）", !state.engineReady);
   });
 
   els.resetSettingsBtn.addEventListener("click", async () => {
@@ -808,7 +543,7 @@
     els.customApiInput.value = "";
     els.cookieInput.value = "";
     await refreshEngineStatus();
-    showToast("已恢复默认设置并清除存储");
+    showToast("已恢复默认设置");
   });
 
   els.copyWorkerBtn.addEventListener("click", async () => {
@@ -822,6 +557,5 @@
     if (e.target === els.previewModal) closePreview();
   });
 
-  // Boot
   refreshEngineStatus();
 })();

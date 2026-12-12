@@ -1,5 +1,5 @@
 /**
- * YingXia (影匣) — Zero-Dependency Cloudflare Worker Backend
+ * YingXia (影匣) — Zero-Dependency Cloudflare Worker Backend (v1.0.1)
  * Deploy to Cloudflare Workers (Free Tier: 100,000 req/day) for ultra-fast,
  * CORS-free highest-quality Douyin parsing & direct attachment downloads.
  */
@@ -53,7 +53,7 @@ function extractTargets(text) {
   const out = [];
   const seen = new Set();
   let m;
-  while ((m = re.exec(text)) !== null) {
+  while ((m = re.exec(String(text || ""))) !== null) {
     const u = m[0].replace(/[.,;:!?)】》」'"]+$/, "");
     if (/(douyin\.com|iesdouyin\.com|snssdk\.com)/i.test(u) && !seen.has(u)) {
       seen.add(u);
@@ -153,7 +153,11 @@ function pickBestImg(list) {
 }
 
 async function parseSingle(target, preferH264, cookie) {
-  const headers = { "User-Agent": MOBILE_UA, "Accept-Language": "zh-CN,zh;q=0.9" };
+  const headers = {
+    "User-Agent": MOBILE_UA,
+    Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "zh-CN,zh;q=0.9",
+  };
   if (cookie) headers.Cookie = cookie;
 
   let awemeId = extractAwemeId(target);
@@ -163,14 +167,18 @@ async function parseSingle(target, preferH264, cookie) {
   }
   if (!awemeId) throw new Error("无法提取抖音作品 ID");
 
-  const shareResp = await fetch(`https://www.iesdouyin.com/share/video/${awemeId}/`, { headers, redirect: "follow" });
-  const html = await shareResp.text();
-  if (/captcha|verifycenter|secsdk-captcha/i.test(html)) {
-    throw new Error("抖音当前返回了安全验证页（不绕过验证码），请稍后重试");
+  let item = null;
+  for (const path of [`/share/video/${awemeId}/`, `/share/slides/${awemeId}/`]) {
+    const shareResp = await fetch(`https://www.iesdouyin.com${path}`, { headers, redirect: "follow" });
+    const html = await shareResp.text();
+    const router = extractBalancedJson(html, "window._ROUTER_DATA");
+    item = findAwemeItem(router);
+    if (item) break;
+    if (/verifycenter|secsdk-captcha|baxia-dialog|请完成安全验证/i.test(html)) {
+      throw new Error("抖音当前返回了安全验证页（不绕过验证码），请稍后重试");
+    }
   }
-  const router = extractBalancedJson(html, "window._ROUTER_DATA");
-  const item = findAwemeItem(router);
-  if (!item) throw new Error("未获取到作品公开数据");
+  if (!item) throw new Error("未获取到作品公开数据（作品可能已删除或设为私密）");
 
   const video = item.video || {};
   const author = item.author || {};
@@ -183,7 +191,12 @@ async function parseSingle(target, preferH264, cookie) {
     pickBestImg(item.images?.[0]?.url_list);
 
   const images = (item.images || [])
-    .map((img, i) => ({ index: i + 1, url: pickBestImg(img.url_list || img.download_url_list), width: img.width || 0, height: img.height || 0 }))
+    .map((img, i) => ({
+      index: i + 1,
+      url: pickBestImg(img.url_list || img.download_url_list),
+      width: img.width || 0,
+      height: img.height || 0,
+    }))
     .filter((x) => x.url);
 
   const streams = [];
@@ -237,7 +250,7 @@ async function parseSingle(target, preferH264, cookie) {
     if (b.bitrate !== a.bitrate) return b.bitrate - a.bitrate;
     if (b.fps !== a.fps) return b.fps - a.fps;
     if (b.data_size !== a.data_size) return b.data_size - a.data_size;
-    return (preferH264 ? (a.is_h265 ? 1 : -1) : (b.is_h265 ? 1 : -1));
+    return preferH264 ? (a.is_h265 ? 1 : -1) : (b.is_h265 ? 1 : -1);
   });
 
   let dur = Number(item.duration || video.duration || 0);
@@ -274,7 +287,7 @@ export default {
 
     const u = new URL(request.url);
     if (u.pathname === "/api/health" || u.pathname === "/") {
-      return jsonResp({ ok: true, app: "影匣 YingXia Worker", version: "1.0.0" });
+      return jsonResp({ ok: true, app: "影匣 YingXia Worker", version: "1.0.1" });
     }
 
     if (u.pathname === "/api/parse") {
